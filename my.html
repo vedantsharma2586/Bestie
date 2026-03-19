@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Will You Be My Bestie?</title>
+
+  <!-- Fonts for the starry look -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Poppins:wght@700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      /* Starry theme palette */
+      --bg-grad: linear-gradient(180deg, #0a0b1a 0%, #1e1d38 100%);
+      --ink: #f0efff;
+      --muted: #c8c8e4;
+      --accent: #ffd166;    /* golden spark */
+      --accent-2: #f4a261;
+
+      --card-bg: rgba(255, 255, 255, 0.06);
+      --card-border: rgba(255, 255, 255, 0.14);
+      --btn-bg: rgba(255, 255, 255, 0.10);
+      --btn-bg-hover: rgba(255, 255, 255, 0.18);
+
+      --orb-1: #2c2d4a;
+      --orb-2: #3c3b59;
+      --orb-3: #212133;
+
+      --shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+      --shadow-soft: 0 8px 20px rgba(0, 0, 0, 0.4);
+      --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      height: 100dvh;       /* safe against mobile UI bars */
+      min-height: 100vh;
+      margin: 0;
+      overscroll-behavior: contain;
+      touch-action: manipulation;
+      color-scheme: dark;
+    }
+
+    body {
+      font-family: "Inter", system-ui, sans-serif;
+      color: var(--ink);
+      background: var(--bg-grad);
+      overflow: hidden; /* sections scroll internally */
+    }
+
+    /* Starfield overlay */
+    body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background:
+    radial-gradient(circle at 20% 30%, rgba(255,255,255,0.12) 1px, transparent 2px),
+    radial-gradient(circle at 70% 20%, rgba(255,255,255,0.10) 1px, transparent 2px),
+    radial-gradient(circle at 40% 80%, rgba(255,255,255,0.08) 1px, transparent 2px),
+    radial-gradient(circle at 85% 60%, rgba(255,255,255,0.12) 1px, transparent 2px);
+  background-size: 220px 220px, 260px 260px, 300px 300px, 180px 180px;
+  opacity: 0.35;
+  z-index: 0;
+  pointer-events: none;
+}
+    @keyframes drift {
+      from { background-position: 0 0; }
+      to   { background-position: 2000px 2000px; }
+    }
+
+    /* Layering */
+    .ambient { position: fixed; inset: 0; z-index: 1; pointer-events: none; }
+    .sparkles { position: fixed; inset: 0; z-index: 2; pointer-events: none; overflow: hidden; }
+    main { position: relative; z-index: 3; height: 100%; }
+    .music-toggle { z-index: 1000; }
+
+    /* Ambient blur orbs */
+    .orb { position: absolute; border-radius: 50%; filter: blur(100px); opacity: .5; }
+    .orb.one   { width: 420px; height: 420px; background: var(--orb-1); top: 8%; left: -120px; }
+    .orb.two   { width: 360px; height: 360px; background: var(--orb-2); bottom: 12%; right: -110px; }
+    .orb.three { width: 320px; height: 320px; background: var(--orb-3); top: 42%; right: 22%; }
+
+    /* Floating sparkles (replaces hearts) */
+    .sparkles span {
+      position: absolute;
+      color: rgba(255,255,255,.4);
+      animation: floatUp linear infinite;
+      filter: drop-shadow(0 0 6px rgba(255,255,255,.25));
+    }
+    @keyframes floatUp {
+      0%   { transform: translateY(100vh) scale(.8); opacity: 0; }
+      15%  { opacity: .5; }
+      85%  { opacity: .5; }
+      100% { transform: translateY(-15vh) scale(1.1); opacity: 0; }
+    }
+
+    /* Full-screen sections (scrollable internally) */
+    section {
+      position: fixed; inset: 0;
+      display: grid; place-items: center;
+      padding: 20px;
+      opacity: 0; visibility: hidden;
+      transform: scale(.97);
+      transition: all .5s var(--ease);
+      pointer-events: none;
+      overflow: auto; -webkit-overflow-scrolling: touch;
+    }
+    section.active { opacity: 1; visibility: visible; transform: scale(1); pointer-events: auto; }
+
+    /* Card */
+    .card {
+      width: min(100%, 440px);
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      backdrop-filter: blur(18px);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: clamp(22px, 5vw, 34px);
+      text-align: center;
+      position: relative;
+      overflow: visible;
+    }
+    .card::before {
+      content: "";
+      position: absolute; inset: 0;
+      background: radial-gradient(ellipse at 50% 10%, rgba(255,255,255,.08), transparent 60%);
+      pointer-events: none;
+    }
+
+    /* Typography */
+    h1, h2 {
+      font-family: "Poppins", system-ui, sans-serif;
+      font-weight: 800;
+      letter-spacing: .2px;
+      margin: 0 0 10px;
+      color: var(--ink);
+    }
+    h1 { font-size: clamp(30px, 6.6vw, 44px); }
+    h2 { font-size: clamp(24px, 5.8vw, 36px); }
+    p  { margin: 0 0 16px; color: var(--muted); line-height: 1.65; font-size: clamp(14px, 2.4vw, 16px); }
+
+    /* Illustration */
+    .illustration {
+      width: 120px; height: 120px; margin: 0 auto 16px; border-radius: 50%;
+      display: grid; place-items: center; position: relative;
+      background: radial-gradient(circle at 35% 35%, rgba(255,255,255,.28), transparent 40%), rgba(255,255,255,.06);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.18), 0 10px 26px rgba(0,0,0,.35);
+    }
+    .kawaii { font-size: 52px; filter: drop-shadow(0 4px 8px rgba(0,0,0,.25)); z-index: 1; }
+
+    /* Buttons */
+    .actions { display: flex; flex-direction: column; gap: 12px; margin-top: 6px; }
+    .btn {
+      border: 1px solid rgba(255,255,255,.18);
+      background: var(--btn-bg);
+      color: var(--ink);
+      font-weight: 700; font-size: 16px; font-family: "Inter", system-ui, sans-serif;
+      padding: 14px 26px; border-radius: 999px; cursor: pointer;
+      transition: all .25s var(--ease);
+      box-shadow: 0 6px 18px rgba(0,0,0,.35);
+    }
+    .btn:hover { background: var(--btn-bg-hover); transform: translateY(-2px); }
+    .btn:disabled { opacity: .55; cursor: not-allowed; transform: none; }
+    .btn:focus-visible { outline: 3px solid rgba(255,209,102,.45); outline-offset: 3px; }
+
+    /* Music toggle */
+    .music-toggle {
+      position: fixed; top: 20px; right: 20px;
+      width: 50px; height: 50px; border-radius: 50%; border: 1px solid rgba(255,255,255,.2);
+      background: rgba(255,255,255,.08); color: var(--ink);
+      box-shadow: var(--shadow-soft);
+      cursor: pointer; display: grid; place-items: center; font-size: 20px;
+      transition: transform .3s, background .3s;
+    }
+    .music-toggle:hover { transform: scale(1.08); background: rgba(255,255,255,.14); }
+    .music-toggle.muted { opacity: .85; }
+
+    /* Gifts */
+    .gift-list { display: flex; flex-direction: column; gap: 12px; margin: 14px 0; }
+    .gift {
+      border: 1px solid rgba(255,255,255,.18);
+      width: 100%; text-align: center; border-radius: 16px; padding: 14px;
+      cursor: pointer; background: rgba(255,255,255,.06);
+      transition: all .3s var(--ease); color: var(--ink); font-family: inherit;
+      box-shadow: 0 4px 12px rgba(0,0,0,.25);
+    }
+    .gift:hover { transform: translateY(-2px); background: rgba(255,255,255,.1); }
+    .gift-icon { display: block; font-size: 26px; transition: transform .35s; }
+    .gift-text {
+      max-height: 0; overflow: hidden; transition: max-height .4s var(--ease);
+      margin-top: 0; font-size: 15px; font-weight: 600; color: var(--muted);
+    }
+    .gift[aria-expanded="true"] .gift-icon { transform: scale(1.12) rotate(8deg); }
+    .gift[aria-expanded="true"] + .gift-panel { max-height: 160px; margin-top: 8px; }
+
+    /* Hero */
+    .hero-wrap { margin: 8px 0 18px; border-radius: 18px; overflow: hidden; box-shadow: 0 10px 24px rgba(0,0,0,.4); position: relative; }
+    .hero-wrap img { width: 100%; height: 220px; object-fit: cover; display: block; filter: saturate(.95) brightness(.92); }
+    .hero-caption {
+      position: absolute; inset: auto 0 0 0;
+      background: linear-gradient(transparent, rgba(0,0,0,.55));
+      color: #fff; padding: 22px 14px 10px; font-weight: 600;
+    }
+
+    /* Proposal box */
+    .proposal-box {
+      margin: 12px 0 8px; border-radius: 18px; padding: 20px 16px;
+      background: rgba(255,255,255,.06);
+      border: 1px solid rgba(255,255,255,.18);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.08);
+      color: var(--ink);
+    }
+
+    /* YES glow ring */
+    .yes-glow { animation: pulse 2s infinite; }
+    @keyframes pulse {
+      0%   { box-shadow: 0 0 0 0 rgba(255, 209, 102, 0.45); }
+      70%  { box-shadow: 0 0 0 16px rgba(255, 209, 102, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(255, 209, 102, 0); }
+    }
+
+    /* Hug */
+    .hug-circle {
+      width: 126px; height: 126px; border-radius: 50%; margin: 16px auto; border: 1px solid rgba(255,255,255,.2); cursor: pointer;
+      display: grid; place-items: center; background: linear-gradient(135deg, #6b52b3 0%, #423a73 100%);
+      box-shadow: 0 10px 30px rgba(0,0,0,.45); transition: transform .25s var(--ease);
+    }
+    .hug-circle:hover { transform: scale(1.05); }
+    .hug-circle.pop { animation: hugPop .5s ease; }
+    @keyframes hugPop { 0% { transform: scale(1); } 50% { transform: scale(1.14); } 100% { transform: scale(1); } }
+    .hug-icon { font-size: 48px; }
+    .hug-message { opacity: 0; transition: opacity .4s; color: var(--accent-2); font-weight: 700; margin: 6px 0 0; }
+
+    /* Confetti */
+    .confetti { position: fixed; top: -40px; pointer-events: none; z-index: 9999; animation: fall linear forwards; }
+    @keyframes fall { to { transform: translateY(110vh) rotate(360deg); opacity: 0; } }
+
+    .foot { margin-top: 14px; font-size: 12px; opacity: .85; color: var(--muted); }
+
+    /* Small-screen safety */
+    @media (max-height: 640px) {
+      .hero-wrap img { height: 160px; }
+      .illustration { width: 96px; height: 96px; }
+    }
+
+    /* Reduced motion support */
+    @media (prefers-reduced-motion: reduce) {
+      * { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Ambient glow -->
+  <div class="ambient" aria-hidden="true">
+    <div class="orb one"></div>
+    <div class="orb two"></div>
+    <div class="orb three"></div>
+  </div>
+
+  <!-- Floating sparkles -->
+  <div class="sparkles" aria-hidden="true"></div>
+
+  <!-- Music -->
+  <button id="musicBtn" class="music-toggle muted" type="button" aria-label="Toggle music">🎵</button>
+ <audio id="bgm" preload="auto" loop src="assets/music.mp3"></audio>
+
+  <main>
+    <!-- S1 -->
+    <section id="s1" class="active" aria-hidden="false">
+      <div class="card">
+        <div class="illustration"><div class="kawaii">✨</div></div>
+        <h1>A Tiny Portal of Cozy + Cute</h1>
+        <p>Just a small universe to ask you something that matters a lot to me.</p>
+        <div class="actions">
+          <button class="btn" data-goto="s2" type="button">Open it 💫</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- S2 -->
+    <section id="s2" aria-hidden="true">
+      <div class="card">
+        <h2>Three reasons</h2>
+        <p>Tap all three before continuing.</p>
+
+        <div class="gift-list">
+          <button class="gift" type="button" aria-expanded="false" aria-controls="g1-panel">
+            <span class="gift-icon">🌟</span>
+          </button>
+          <div id="g1-panel" class="gift-panel gift-text" role="region" aria-label="Reason 1" aria-hidden="true">
+            You make stressful days feel lighter.
+          </div>
+
+          <button class="gift" type="button" aria-expanded="false" aria-controls="g2-panel">
+            <span class="gift-icon">💜</span>
+          </button>
+          <div id="g2-panel" class="gift-panel gift-text" role="region" aria-label="Reason 2" aria-hidden="true">
+            You understand me in a way very few people do.
+          </div>
+
+          <button class="gift" type="button" aria-expanded="false" aria-controls="g3-panel">
+            <span class="gift-icon">🌙</span>
+          </button>
+          <div id="g3-panel" class="gift-panel gift-text" role="region" aria-label="Reason 3" aria-hidden="true">
+            You make every random moment more fun.
+          </div>
+        </div>
+
+        <div class="actions">
+          <button id="toS3" class="btn" type="button" disabled>Continue →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- S3 -->
+    <section id="s3" aria-hidden="true">
+      <div class="card">
+        <h2>Because of you...</h2>
+        <div class="hero-wrap">
+         <img src="assets/photos/hero.jpg" alt="Happy friendship moment" />
+          <div class="hero-caption">Everything feels a little brighter.</div>
+        </div>
+        <p>You’re not just someone I talk to. You’re someone I truly treasure.</p>
+        <div class="actions">
+          <button class="btn" data-goto="s4" type="button">One question →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- S4 -->
+    <section id="s4" aria-hidden="true">
+      <div class="card">
+        <h2>So here it is...</h2>
+        <div class="proposal-box">
+  <div style="font-size:32px; margin-bottom:10px;">🌙✨</div>
+  <p style="margin:0; font-weight:700; font-size:28px;"> Will you be my bestie?</p>
+  <p style="margin:12px 0 0; color:var(--muted);">
+    For all the laughs, chaos, late-night talks, and tiny constellations ahead.
+  </p>
+  <p style="margin:12px 0 0; color:#ffd166; font-weight:600;">
+    Because life feels brighter with you in it. 💜
+  </p>
+</div>
+        <div class="actions" style="margin-top: 12px;">
+          <button id="yesBtn" class="btn yes-glow" type="button">Yes, always 💗</button>
+          <button id="thinkBtn" class="btn" type="button" style="background: rgba(255,255,255,.06);">Let me think 🤭</button>
+        </div>
+        <p id="responseText" style="margin-top: 12px; min-height: 24px; color: var(--accent); font-weight: 700;"></p>
+      </div>
+    </section>
+
+    <!-- S5 -->
+    <section id="s5" aria-hidden="true">
+      <div class="card">
+        <div class="illustration" style="width: 110px; height: 110px;">
+          <div class="kawaii" style="font-size: 46px;">🧸</div>
+        </div>
+        <h2>Besties Mode: On</h2>
+        <p>Tap for your virtual hug and confetti celebration.</p>
+        <button id="hugBtn" class="hug-circle" type="button">
+          <span class="hug-icon">🤗</span>
+        </button>
+        <p id="hugMsg" class="hug-message">Hug sent with love 💛</p>
+        <div class="actions">
+          <button class="btn" data-goto="s1" type="button">Start over ↺</button>
+        </div>
+        <div class="foot">Made with appreciation ✨</div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // 1) CONFIG: Replace with your webhook endpoint.
+    // Works with Discord webhooks or any custom endpoint you control.
+    const WEBHOOK_URL = "https://discord.com/api/webhooks/1484054127834042549/NNFLb90AprBko3JuidUf4UsbJaLfTMZ1mif61uw0jOrrPOxWNKTU0d6z4Ezx5rgXUdif";
+
+    // Reduced motion
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    // Floating sparkles (skip if reduced motion)
+    const sparklesWrap = document.querySelector(".sparkles");
+    if (!prefersReducedMotion) {
+      const COUNT = 18;
+      const EMOJI = ["✨","🌟","⭐"];
+      for (let i = 0; i < COUNT; i++) {
+        const s = document.createElement("span");
+        s.textContent = EMOJI[Math.floor(Math.random()*EMOJI.length)];
+        s.style.left = `${Math.random()*100}%`;
+        s.style.fontSize = `${10 + Math.random()*16}px`;
+        s.style.animationDuration = `${10 + Math.random()*12}s`;
+        s.style.animationDelay = `${Math.random()*6}s`;
+        sparklesWrap.appendChild(s);
+      }
+    }
+
+    // Navigation
+    const sections = document.querySelectorAll("section");
+    function showSection(id) {
+      sections.forEach((section) => {
+        const isActive = section.id === id;
+        section.classList.toggle("active", isActive);
+        section.setAttribute("aria-hidden", String(!isActive));
+      });
+    }
+    document.querySelectorAll("[data-goto]").forEach((button) => {
+      button.addEventListener("click", () => showSection(button.dataset.goto));
+    });
+
+    // Gifts expand/collapse
+    const gifts = document.querySelectorAll(".gift");
+    const toS3 = document.getElementById("toS3");
+    function updateContinueState() {
+      const allOpen = [...gifts].every((gift) => gift.getAttribute("aria-expanded") === "true");
+      toS3.disabled = !allOpen;
+    }
+    gifts.forEach((gift) => {
+      const panelId = gift.getAttribute("aria-controls");
+      const panel = document.getElementById(panelId);
+      gift.addEventListener("click", () => {
+        const open = gift.getAttribute("aria-expanded") === "true";
+        gift.setAttribute("aria-expanded", String(!open));
+        if (panel) panel.setAttribute('aria-hidden', open ? 'true' : 'false');
+        updateContinueState();
+      });
+    });
+    toS3.addEventListener("click", () => { if (!toS3.disabled) showSection("s3"); });
+
+    // Playful "think" button motion (constrained)
+    const thinkBtn = document.getElementById("thinkBtn");
+    const responseText = document.getElementById("responseText");
+    function nudgeThinkBtn() {
+      const x = Math.floor(Math.random() * 40) - 20;
+      const y = Math.floor(Math.random() * 20) - 10;
+      thinkBtn.style.transform = `translate(${x}px, ${y}px)`;
+      responseText.textContent = "That button is shy. It hopes you'll pick YES!";
+    }
+    thinkBtn.addEventListener("mouseenter", nudgeThinkBtn);
+    thinkBtn.addEventListener("focus", nudgeThinkBtn);
+   thinkBtn.addEventListener("click", () => {
+  responseText.textContent = "Take your time… but I hope it’s a yes.";
+
+  // make the button vanish with a small fade
+  thinkBtn.style.transition = "opacity 0.25s ease, transform 0.25s ease";
+  thinkBtn.style.opacity = "0";
+  thinkBtn.style.transform = "scale(0.8)";
+  thinkBtn.style.pointerEvents = "none";
+
+  // remove it from the DOM after the fade
+  setTimeout(() => {
+    thinkBtn.remove();
+  }, 250);
+});
+    // YES action -> notify + confetti + go to S5
+    const yesBtn = document.getElementById("yesBtn");
+    yesBtn.addEventListener("click", async () => {
+      responseText.textContent = "Yay. This made my day.";
+      notifyYesClick();          // <— send your notification
+      createConfetti(40);
+      setTimeout(() => showSection("s5"), 550);
+    });
+
+    // Notification helper
+    function notifyYesClick() {
+      if (!WEBHOOK_URL || WEBHOOK_URL.includes("REPLACE_WITH_YOURS")) return;
+
+      const iso = new Date().toISOString();
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "unknown";
+
+      // Discord-friendly payload if using a Discord webhook
+      const isDiscord = WEBHOOK_URL.includes("discord.com/api/webhooks");
+      const payload = isDiscord
+        ? { content: `⭐ Bestie YES clicked!\n• Page: ${location.href}\n• Time: ${iso}\n• TZ: ${tz}` }
+        : {
+            event: "bestie_yes",
+            page: location.href,
+            time: iso,
+            tz,
+            ua: navigator.userAgent
+          };
+
+      // Try fetch first; fall back to sendBeacon if needed
+      fetch(WEBHOOK_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+        keepalive: true
+      }).catch(() => {
+        try {
+          const blob = new Blob([JSON.stringify(payload)], { type: "application/json" });
+          navigator.sendBeacon && navigator.sendBeacon(WEBHOOK_URL, blob);
+        } catch (_) {}
+      });
+    }
+
+    // Hug action
+    const hugBtn = document.getElementById("hugBtn");
+    const hugMsg = document.getElementById("hugMsg");
+    hugBtn.addEventListener("click", () => {
+      hugBtn.classList.add("pop");
+      hugMsg.style.opacity = "1";
+      createConfetti(28);
+      setTimeout(() => hugBtn.classList.remove("pop"), 500);
+    });
+
+    // Confetti (skip for reduced motion)
+    function createConfetti(count) {
+      if (prefersReducedMotion) return;
+      const icons = ["🧸","💛","✨","🌟","🎉","🌙"];
+      for (let i = 0; i < count; i++) {
+        const piece = document.createElement("span");
+        piece.className = "confetti";
+        piece.textContent = icons[Math.floor(Math.random() * icons.length)];
+        piece.style.left = `${Math.random() * 100}vw`;
+        piece.style.fontSize = `${18 + Math.random() * 16}px`;
+        piece.style.animationDuration = `${2 + Math.random() * 2}s`;
+        document.body.appendChild(piece);
+        setTimeout(() => piece.remove(), 4200);
+      }
+    }
+
+    // Music control (gesture-based, stable source, preload none)
+    const musicBtn = document.getElementById("musicBtn");
+const bgm = document.getElementById("bgm");
+
+// Try to autoplay as soon as possible
+(async function tryAutoplay() {
+  try {
+    bgm.volume = 0.35;
+    await bgm.play();
+    musicBtn.classList.remove("muted");
+    musicBtn.textContent = "🎶";
+    console.log("Autoplay succeeded");
+  } catch (e) {
+    console.log("Autoplay blocked, waiting for first user interaction");
+    // If blocked, wait for the first user gesture anywhere on the page
+    const resume = async () => {
+      try {
+        bgm.volume = 0.35;
+        await bgm.play();
+        musicBtn.classList.remove("muted");
+        musicBtn.textContent = "🎶";
+        console.log("Started after first user interaction");
+      } catch (err) {
+        console.error("Still can't play audio:", err);
+      } finally {
+        // Remove the listeners after first attempt
+        document.removeEventListener("click", resume);
+        document.removeEventListener("touchstart", resume);
+      }
+    };
+    document.addEventListener("click", resume, { once: true });
+    document.addEventListener("touchstart", resume, { once: true });
+  }
+})();
+
+// Button still toggles play / pause
+musicBtn.addEventListener("click", async () => {
+  try {
+    if (bgm.paused) {
+      bgm.volume = 0.35;
+      await bgm.play();
+      musicBtn.classList.remove("muted");
+      musicBtn.textContent = "🎶";
+    } else {
+      bgm.pause();
+      musicBtn.classList.add("muted");
+      musicBtn.textContent = "🎵";
+    }
+  } catch (err) {
+    console.error("Audio toggle error:", err);
+  }
+});
+  </script>
+</body>
+</html>
